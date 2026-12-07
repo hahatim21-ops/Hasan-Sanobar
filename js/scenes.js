@@ -102,7 +102,7 @@ window.INVITE = {
       id: '3', w: 941, h: 1672,
       webp: 'assets/derived/s3.webp', png: 'assets/3.png', bg: 'assets/derived/bg-3.jpg',
       title: 'Wedding Invitation',
-      alt: 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ — In the name of Allah, the Most Gracious, the Most Merciful. With the blessings of Late Moti Hameed Khan, Mrs Roshan Moti Khan, Mr and Mrs Najma Mohiyuddin Hameed Khan. We cordially invite you to the wedding of Hasan, S/O Mrs. Uruj & Zakir Moti Khan, & Sanobar, D/O Mrs. Rehana & Dr. Asif Jattu.',
+      alt: 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ — In the name of Allah, the Most Gracious, the Most Merciful. With the blessings of Late Moti Hameed Khan, Mrs Roshan Moti Khan, Mr and Mrs Najma Mohiyuddin Hameed Khan. We cordially invite you to the wedding of Hasan, S/O Mrs. Uruj & Zakir Moti Khan, & Sanobar, D/O Mrs. Rehana & Dr. Asif Jatu.',
       text: [
         { id: 'bism', t: 'arabic', b: [235, 283, 706, 352], glyph: { src: 'glyph-3-bism', b: [227, 275, 714, 360] }, shimmer: true },
         { id: 'orn1', t: 'orn', b: [370, 370, 569, 393] },
