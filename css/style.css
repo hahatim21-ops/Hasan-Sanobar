@@ -70,7 +70,8 @@ button { font: inherit; }
 .sc-inner { position: absolute; inset: 0; transform-origin: 50% 40%; }
 .js .scene:not(.entered) .sc-inner { opacity: 0; }
 .join-tint { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
-.js .scene:not(.entered) .join-tint { opacity: 0; }
+.sc-free { position: absolute; inset: 0; pointer-events: none; }
+.js .scene:not(.entered) .join-tint, .js .scene:not(.entered) .sc-free { opacity: 0; }
 .sc-layer { position: absolute; background-repeat: no-repeat; pointer-events: none; }
 .sc-base { inset: 0; background-image: var(--img); background-size: 100% 100%; }
 

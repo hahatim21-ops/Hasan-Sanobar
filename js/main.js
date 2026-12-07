@@ -124,7 +124,7 @@
         var tn = el('div', 'join-tint', sec);
         tn.style.height = (ov / s.h * 100) + '%';
         var rgb = [1, 3, 5].map(function (i) { return parseInt(tc.substr(i, 2), 16); }).join(',');
-        tn.style.background = 'linear-gradient(180deg, rgba(' + rgb + ',0) 0%, rgba(' + rgb + ',.12) 12%, rgba(' + rgb + ',.45) 28%, rgba(' + rgb + ',.85) 42%, rgba(' + rgb + ',1) 52%, rgba(' + rgb + ',1) 100%)';
+        tn.style.background = 'linear-gradient(180deg, rgba(' + rgb + ',0) 0%, rgba(' + rgb + ',.15) 10%, rgba(' + rgb + ',.5) 22%, rgba(' + rgb + ',.88) 34%, rgba(' + rgb + ',1) 44%, rgba(' + rgb + ',1) 100%)';
         sec.insertBefore(tn, inner);
         R.tint = tn;
       }
@@ -225,7 +225,12 @@
 
   function buildSwing(R, o, inner) {
     var s = R.cfg, b = o.box;
-    var e = el('div', 'sc-layer swing', inner);
+    var host = inner;
+    if (o.free) {   // outside the masked layer: unaffected by the page-join fade
+      if (!R.free) { R.free = el('div', 'sc-free', R.sec); }
+      host = R.free;
+    }
+    var e = el('div', 'sc-layer swing', host);
     place(e, b, s);
     var src = 'assets/derived/' + o.src + (WEBP ? '.webp' : '.png');
     e.dataset.src = absUrl(src);
@@ -644,7 +649,7 @@
         ScrollTrigger.create({ trigger: R.sec, start: 'top 92%', once: true, onEnter: function () {
           loadScene(R).then(function () {
             R.sec.classList.add('entered');
-            gsap.fromTo(R.tint ? [R.inner, R.tint] : R.inner, { opacity: 0 }, { opacity: 1, duration: REDUCED ? .8 : 1.1, ease: 'sine.out' });
+            gsap.fromTo([R.inner, R.tint, R.free].filter(Boolean), { opacity: 0 }, { opacity: 1, duration: REDUCED ? .8 : 1.1, ease: 'sine.out' });
           });
         } });
         ScrollTrigger.create({ trigger: R.sec, start: '35% bottom', once: true, onEnter: function () {
@@ -660,8 +665,8 @@
   // The closed curtains ARE image 1's curtains: every row of each panel is image 1's own row,
   // stretched shut. On tap each row eases back to its true width (the tie row leads, the rod
   // end barely moves) and the rope ties fade in, so the last frame is image 1 pixel for pixel
-  // and the gate hands over to scene 1 with nothing to see. A draped valance with gold rope,
-  // pearl strands and a gold سح decorate the closed state and lift away as it opens.
+  // and the gate hands over to scene 1 with nothing to see. The سح sits on a cream disc on the
+  // closed curtains and scatters into gold sparkles as they open.
   var gate = doc.getElementById('gate'), btn = doc.getElementById('open-btn'), loader = doc.getElementById('loader');
   var sound = doc.getElementById('sound');
   window.scrollTo(0, 0);
@@ -674,116 +679,54 @@
   function edgeAt(P, y) { var f = clamp(y, 0, 1671) / 8, i = Math.floor(f), u = f - i; return P[i] + ((P[i + 1] === undefined ? P[i] : P[i + 1]) - P[i]) * u; }
   function ease3(u) { return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
   function canvas(w, h) { var c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
-  function goldGrad(x, x0, y0, x1, y1) {
-    var g = x.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, '#f8e6ad'); g.addColorStop(.45, '#cfa24f'); g.addColorStop(.75, '#a77a2d'); g.addColorStop(1, '#f0d48e');
-    return g;
-  }
-
   var CU = { cv: doc.getElementById('gate-canvas'), open: -1, live: false };
   CU.x = CU.cv.getContext('2d');
-  var fabricImg = new Image(), markImg = new Image(), inkImg = new Image();
+  var fabricImg = new Image(), markImg = new Image();
 
-  // gold سح on the closed curtains; on tap it bursts into drifting gold sparkles
+  // the سح on a plain cream disc with a fine gold ring (no rope, no glow); on tap the disc
+  // fades away and the letters scatter into drifting gold sparkles
   function buildMark(W, H, dpr) {
     if (!markImg.naturalWidth) return null;
-    var mw = Math.min(W * .32, 160), mh = mw * markImg.naturalHeight / markImg.naturalWidth, k = dpr;
-    var c = canvas(mw * k, mh * k), x = c.getContext('2d');
-    x.drawImage(markImg, 0, 0, c.width, c.height);
-    x.globalCompositeOperation = 'source-in';
-    var g = x.createLinearGradient(0, 0, c.width, c.height);
-    g.addColorStop(0, '#f8e7b2'); g.addColorStop(.4, '#d6ab5a'); g.addColorStop(.7, '#b0832f'); g.addColorStop(1, '#f1d590');
-    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
-    var pad = Math.round(28 * k);
-    // resting mark: soft dark shadow so it sits on the velvet
-    var base = canvas(c.width + pad * 2, c.height + pad * 2), b = base.getContext('2d');
-    b.shadowColor = 'rgba(22,26,8,.5)'; b.shadowBlur = 7 * k; b.shadowOffsetY = 2 * k; b.drawImage(c, pad, pad);
-    b.shadowColor = 'transparent'; b.drawImage(c, pad, pad);
-    // glow halo, pulsed while waiting
-    var glow = canvas(base.width, base.height), gl = glow.getContext('2d');
-    gl.shadowColor = 'rgba(255,212,128,.95)'; gl.shadowBlur = 16 * k; gl.drawImage(c, pad, pad);
-    // points on the letterforms (for twinkles and the burst)
-    var d = x.getImageData(0, 0, c.width, c.height).data, pts = [], st = Math.max(1, Math.round(2 * k));
-    for (var yy = 0; yy < c.height; yy += st) for (var xx = 0; xx < c.width; xx += st) if (d[(yy * c.width + xx) * 4 + 3] > 140) pts.push([xx / k, yy / k]);
+    var k = dpr, rd = Math.min(W * .29, 125), size = rd * 2 + 24;
+    // the mark's ink bounds, so the letters sit exactly in the middle of the disc
+    var nw = markImg.naturalWidth, nh = markImg.naturalHeight, probe = canvas(nw, nh), px = probe.getContext('2d');
+    px.drawImage(markImg, 0, 0);
+    var pd = px.getImageData(0, 0, nw, nh).data, x0 = nw, y0 = nh, x1 = 0, y1 = 0;
+    for (var yy = 0; yy < nh; yy++) for (var xx = 0; xx < nw; xx++) if (pd[(yy * nw + xx) * 4 + 3] > 40) {
+      if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy;
+    }
+    if (x1 <= x0) { x0 = 0; y0 = 0; x1 = nw; y1 = nh; }
+    var bw = x1 - x0 + 1, bh = y1 - y0 + 1, ms = Math.min(rd * 1.0 / bw, rd * 1.05 / bh);
+    var mw = bw * ms, mh = bh * ms;
+    var c = canvas(size * k, size * k), x = c.getContext('2d');
+    x.scale(k, k);
+    var cx = size / 2, cy = size / 2;
+    // soft shadow under the disc so it sits on the velvet
+    x.save(); x.shadowColor = 'rgba(24,28,10,.42)'; x.shadowBlur = 14; x.shadowOffsetY = 4;
+    x.fillStyle = '#e9e3cf'; x.beginPath(); x.arc(cx, cy, rd, 0, 6.2832); x.fill(); x.restore();
+    // pale outer rim
+    var rim = x.createRadialGradient(cx, cy, rd * .9, cx, cy, rd);
+    rim.addColorStop(0, '#efe7d2'); rim.addColorStop(1, '#d9d3bb');
+    x.fillStyle = rim; x.beginPath(); x.arc(cx, cy, rd, 0, 6.2832); x.fill();
+    // cream face
+    var face = x.createRadialGradient(cx - rd * .25, cy - rd * .3, rd * .1, cx, cy, rd * .92);
+    face.addColorStop(0, '#fffcf4'); face.addColorStop(.7, '#f8f0de'); face.addColorStop(1, '#f1e6cc');
+    x.fillStyle = face; x.beginPath(); x.arc(cx, cy, rd * .9, 0, 6.2832); x.fill();
+    // fine gold ring
+    x.strokeStyle = '#c9a35a'; x.lineWidth = 1.6; x.beginPath(); x.arc(cx, cy, rd * .9, 0, 6.2832); x.stroke();
+    // the initials, in their own olive, centred
+    var mx = cx - mw / 2, my = cy - mh / 2;
+    x.drawImage(markImg, x0, y0, bw, bh, mx, my, mw, mh);
+    // points on the letterforms for the burst
+    var mc = canvas(mw, mh), mxc = mc.getContext('2d');
+    mxc.drawImage(markImg, x0, y0, bw, bh, 0, 0, mw, mh);
+    var d = mxc.getImageData(0, 0, mc.width, mc.height).data, pts = [];
+    for (yy = 0; yy < mc.height; yy += 2) for (xx = 0; xx < mc.width; xx += 2) if (d[(yy * mc.width + xx) * 4 + 3] > 140) pts.push([mx + xx, my + yy]);
     for (var i = pts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), q = pts[i]; pts[i] = pts[j]; pts[j] = q; }
     var sp = canvas(32, 32), sx = sp.getContext('2d'), rg = sx.createRadialGradient(16, 16, 0, 16, 16, 16);
     rg.addColorStop(0, 'rgba(255,250,225,1)'); rg.addColorStop(.25, 'rgba(255,222,140,.85)'); rg.addColorStop(1, 'rgba(255,200,90,0)');
     sx.fillStyle = rg; sx.fillRect(0, 0, 32, 32);
-    return { base: base, glow: glow, pad: pad / k, w: mw, h: mh, pts: pts.slice(0, 300), sprite: sp,
-             tw: pts.slice(0, 16).map(function (p) { return { p: p, ph: Math.random() * 6.3, sp: rnd(.7, 1.4) }; }), burst: null };
-  }
-
-  // gold flourish under the سح: image 1's own ornament, recoloured gold
-  function buildDivider(w, dpr) {
-    if (!inkImg.naturalWidth) return null;
-    var cb = (window.INVITE_CLEAN || {})['1'], ob = [326, 979, 620, 1024];
-    if (!cb) return null;
-    var sw = ob[2] - ob[0], sh = ob[3] - ob[1], h = w * sh / sw;
-    var c = canvas(w * dpr, h * dpr), x = c.getContext('2d');
-    x.drawImage(inkImg, ob[0] - cb[0], ob[1] - cb[1], sw, sh, 0, 0, c.width, c.height);
-    x.globalCompositeOperation = 'source-in';
-    x.fillStyle = goldGrad(x, 0, 0, c.width, 0); x.fillRect(0, 0, c.width, c.height);
-    return { c: c, w: w, h: h };
-  }
-
-  // valance: three draped swags with gold rope trim, rosettes and pearl strands
-  function buildValance(Wc, H, dpr) {
-    var vh = Math.min(H * .17, Wc * .34), ext = vh * .45, k = dpr;
-    var c = canvas(Wc * k, (vh + ext) * k), x = c.getContext('2d');
-    x.scale(k, k);
-    var n = 3, sw = Wc / n, end = vh * .3;
-    function swag(i) {
-      var a = i * sw - sw * .14, b = (i + 1) * sw + sw * .14, m = (a + b) / 2, depth = vh * (i === 1 ? .96 : .86);
-      return { a: a, b: b, m: m, depth: depth, cy: 2 * depth - end };
-    }
-    function path(S) { x.beginPath(); x.moveTo(S.a, 0); x.lineTo(S.b, 0); x.lineTo(S.b, end); x.quadraticCurveTo(S.m, S.cy, S.a, end); x.closePath(); }
-    [0, 2, 1].forEach(function (i) {
-      var S = swag(i);
-      // body with a soft cast shadow
-      x.save();
-      x.shadowColor = 'rgba(20,24,8,.5)'; x.shadowBlur = 12; x.shadowOffsetY = 5;
-      var g = x.createLinearGradient(0, 0, 0, S.depth);
-      g.addColorStop(0, '#6f7547'); g.addColorStop(.55, '#a1a774'); g.addColorStop(.85, '#8a9061'); g.addColorStop(1, '#666c40');
-      path(S); x.fillStyle = g; x.fill();
-      x.restore();
-      // folds that follow the drape
-      x.save(); path(S); x.clip();
-      for (var f = .18; f < .95; f += .16) {
-        var ye = end * f * .9, yv = S.depth * f, cy = 2 * yv - ye;
-        x.beginPath(); x.moveTo(S.a, ye + 3); x.quadraticCurveTo(S.m, cy + 3, S.b, ye + 3);
-        x.strokeStyle = 'rgba(40,46,18,.28)'; x.lineWidth = vh * .05; x.stroke();
-        x.beginPath(); x.moveTo(S.a, ye); x.quadraticCurveTo(S.m, cy, S.b, ye);
-        x.strokeStyle = 'rgba(255,250,222,.16)'; x.lineWidth = vh * .035; x.stroke();
-      }
-      x.restore();
-      // pearl strand hanging a little below the swag
-      var pe = end + vh * .08, pd = S.depth + vh * .2, pcy = 2 * pd - pe, ax = S.a + sw * .16, bx = S.b - sw * .16;
-      for (var tt = 0; tt <= 1.0001; tt += 1 / 34) {
-        var px = (1 - tt) * (1 - tt) * bx + 2 * (1 - tt) * tt * S.m + tt * tt * ax, py = (1 - tt) * (1 - tt) * pe + 2 * (1 - tt) * tt * pcy + tt * tt * pe;
-        var rg = x.createRadialGradient(px - .8, py - .8, .2, px, py, 2.6);
-        rg.addColorStop(0, '#fffdf6'); rg.addColorStop(.6, '#efe3c8'); rg.addColorStop(1, '#bfae88');
-        x.fillStyle = rg; x.beginPath(); x.arc(px, py, 2.3, 0, 6.2832); x.fill();
-      }
-      // gold rope along the hem
-      x.lineCap = 'round';
-      x.beginPath(); x.moveTo(S.b, end); x.quadraticCurveTo(S.m, S.cy, S.a, end);
-      x.strokeStyle = '#7f5d26'; x.lineWidth = 6; x.stroke();
-      x.strokeStyle = goldGrad(x, 0, 0, 0, S.depth); x.lineWidth = 4.4; x.stroke();
-      x.setLineDash([1.4, 3]); x.strokeStyle = 'rgba(122,88,34,.6)'; x.lineWidth = 4.4; x.stroke(); x.setLineDash([]);
-    });
-    // gold rod and rosettes where the swags meet
-    x.fillStyle = goldGrad(x, 0, 0, 0, 7); x.fillRect(0, 0, Wc, 6);
-    x.fillStyle = 'rgba(90,66,24,.5)'; x.fillRect(0, 6, Wc, 1);
-    [sw, 2 * sw].forEach(function (cx) {
-      var cy = end * .95;
-      x.fillStyle = goldGrad(x, cx - 9, cy - 9, cx + 9, cy + 9); x.beginPath(); x.arc(cx, cy, 9, 0, 6.2832); x.fill();
-      x.strokeStyle = 'rgba(110,80,28,.7)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, 5.5, 0, 6.2832); x.stroke();
-      x.fillStyle = '#fff3cf'; x.beginPath(); x.arc(cx - 1.5, cy - 1.5, 1.8, 0, 6.2832); x.fill();
-      // a short tassel
-      x.fillStyle = goldGrad(x, cx - 4, cy, cx + 4, cy + 34);
-      x.beginPath(); x.moveTo(cx - 2.5, cy + 8); x.lineTo(cx + 2.5, cy + 8); x.lineTo(cx + 6, cy + 34); x.quadraticCurveTo(cx, cy + 37, cx - 6, cy + 34); x.closePath(); x.fill();
-    });
-    return { c: c, h: vh + ext };
+    return { c: c, size: size, pts: pts.slice(0, 260), sprite: sp, burst: null };
   }
 
   function setupCurtains() {
@@ -829,9 +772,7 @@
       rows.push(r);
     }
     CU.rows = rows; CU.step = step;
-    CU.mark = buildMark(rc.width, H, dpr); CU.mx = rc.left + rc.width / 2; CU.my = H * .4;
-    CU.div = buildDivider(Math.min(rc.width * .46, 220), dpr);
-    CU.val = buildValance(rc.width, H, dpr);
+    CU.mark = buildMark(rc.width, H, dpr); CU.mx = rc.left + rc.width / 2; CU.my = H * .42;
     CU.dust = [];
     for (var i = 0; i < 34; i++) CU.dust.push({ x: rnd(rc.left, rc.right), y: rnd(0, H), vy: -rnd(5, 14), vx: rnd(-3, 3), r: rnd(.8, 2.2), ph: rnd(0, 6.3) });
   }
@@ -890,20 +831,8 @@
   }
 
   function drawDecor(t, time) {
-    var x = CU.x, dpr = CU.dpr;
+    var x = CU.x, dpr = CU.dpr, M = CU.mark;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // valance lifts away first
-    var V = CU.val, lift = t < 0 ? 0 : ease3(clamp(t / 1.1, 0, 1));
-    if (V && lift < 1) {
-      x.globalAlpha = 1 - clamp((t - .35) / .7, 0, 1);
-      x.drawImage(V.c, CU.colL, -lift * V.h, CU.Wc, V.h);
-    }
-    // gold flourish under the سح
-    var D = CU.div, M = CU.mark, fade = t < 0 ? 1 : 1 - clamp(t / .45, 0, 1);
-    if (D && M && fade > 0) {
-      x.globalAlpha = fade * .95;
-      x.drawImage(D.c, CU.mx - D.w / 2, CU.my + M.h / 2 + 14, D.w, D.h);
-    }
     // drifting gold dust in the air
     var dt = CU.lastD ? Math.min(.05, time - CU.lastD) : .016; CU.lastD = time;
     var dfade = t < 0 ? 1 : 1 - clamp((t - 1.6) / .8, 0, 1);
@@ -913,7 +842,7 @@
         var p = CU.dust[i];
         p.y += p.vy * dt; p.x += (p.vx + Math.sin(time * .6 + p.ph) * 4) * dt;
         if (p.y < -10) { p.y = CU.H + 10; p.x = rnd(CU.colL, CU.colR); }
-        var a = (.25 + .45 * Math.pow(.5 + .5 * Math.sin(time * 1.8 + p.ph * 3), 3)) * dfade, rr = p.r * 3;
+        var a = (.2 + .35 * Math.pow(.5 + .5 * Math.sin(time * 1.8 + p.ph * 3), 3)) * dfade, rr = p.r * 3;
         x.globalAlpha = a; x.drawImage(M.sprite, p.x - rr, p.y - rr, rr * 2, rr * 2);
       }
       x.globalCompositeOperation = 'source-over';
@@ -923,28 +852,20 @@
 
   function drawMark(t, time) {
     var M = CU.mark; if (!M) return;
-    var x = CU.x, dpr = CU.dpr, ox = CU.mx - M.w / 2, oy = CU.my - M.h / 2;
+    var x = CU.x, dpr = CU.dpr, ox = CU.mx - M.size / 2, oy = CU.my - M.size / 2;
     var dt = CU.lastT ? Math.min(.05, time - CU.lastT) : .016; CU.lastT = time;
-    var fade = t < 0 ? 1 : 1 - clamp(t / .5, 0, 1);
+    var fade = t < 0 ? 1 : 1 - clamp(t / .55, 0, 1);
     if (fade > 0) {
-      x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      x.globalAlpha = fade * (.35 + .3 * (.5 + .5 * Math.sin(time * 1.7)));
-      x.drawImage(M.glow, ox - M.pad, oy - M.pad, M.w + M.pad * 2, M.h + M.pad * 2);
+      var sc = t < 0 ? 1 : 1 + .06 * (1 - fade);
+      x.setTransform(dpr * sc, 0, 0, dpr * sc, CU.mx * dpr, CU.my * dpr);
       x.globalAlpha = fade;
-      x.drawImage(M.base, ox - M.pad, oy - M.pad, M.w + M.pad * 2, M.h + M.pad * 2);
-      // a few twinkles riding on the letters
-      x.globalCompositeOperation = 'lighter';
-      M.tw.forEach(function (w) {
-        var a = Math.pow(Math.max(0, Math.sin(time * w.sp + w.ph)), 6) * fade, r = 7 + 5 * a;
-        if (a > .02) { x.globalAlpha = a; x.drawImage(M.sprite, ox + w.p[0] - r, oy + w.p[1] - r, r * 2, r * 2); }
-      });
-      x.globalCompositeOperation = 'source-over';
+      x.drawImage(M.c, -M.size / 2, -M.size / 2, M.size, M.size);
     }
     if (t >= 0) {
       if (!M.burst) M.burst = M.pts.map(function (p) {
-        var dx = p[0] - M.w / 2, dy = p[1] - M.h / 2;
+        var dx = p[0] - M.size / 2, dy = p[1] - M.size / 2;
         return { x: ox + p[0], y: oy + p[1], vx: dx * rnd(.5, 1.3) + rnd(-25, 25), vy: dy * rnd(.3, .8) - rnd(25, 85),
-                 life: rnd(1.1, 2.3), age: -rnd(0, .35), r: rnd(1.2, 3.2), ph: rnd(0, 6.3) };
+                 life: rnd(1.1, 2.2), age: -rnd(0, .3), r: rnd(1.1, 2.8), ph: rnd(0, 6.3) };
       });
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.globalCompositeOperation = 'lighter';
@@ -953,7 +874,7 @@
         if (p.age < 0 || p.age > p.life) continue;
         p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.vy = p.vy * .985 - 6 * dt;
         var u = p.age / p.life, a = (u < .15 ? u / .15 : 1 - (u - .15) / .85) * (.6 + .4 * Math.sin(time * 9 + p.ph));
-        x.globalAlpha = Math.max(0, a) * .8;
+        x.globalAlpha = Math.max(0, a) * .75;
         var r = p.r * (.8 + .7 * (1 - u));
         x.drawImage(M.sprite, p.x - r * 2, p.y - r * 2, r * 4, r * 4);
       }
@@ -980,8 +901,7 @@
   var gateReady = Promise.all([
     loadScene(first),
     whenImg(fabricImg, absUrl(WEBP ? 'assets/derived/fabric.webp' : 'assets/derived/fabric.jpg')),
-    whenImg(markImg, absUrl(WEBP ? 'assets/derived/mark.webp' : 'assets/derived/mark.png')),
-    whenImg(inkImg, absUrl(WEBP ? 'assets/derived/s1-ink.webp' : 'assets/derived/s1-ink.png'))
+    whenImg(markImg, absUrl(WEBP ? 'assets/derived/mark.webp' : 'assets/derived/mark.png'))
   ]);
   Promise.race([gateReady, new Promise(function (r) { setTimeout(r, 7000); })]).then(function () {
     setupCurtains();

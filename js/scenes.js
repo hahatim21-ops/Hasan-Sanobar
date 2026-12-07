@@ -18,7 +18,7 @@ window.INVITE = {
   },
   // page joins: each scene slides up under the previous one by `overlap` source px and
   // dissolves in over it (eased mask), so the whole invitation reads as one continuous scroll.
-  overlap: { '2': 180, '3': 140, '4': 250, '5': 180, 'dua': 160, 'closing': 110 },
+  overlap: { '2': 180, '3': 140, '4': 130, '5': 180, 'dua': 160, 'closing': 110 },
   // joins between very different pages pass through a colour instead of a double exposure:
   // page 3's cream floor dims into the Nikah wall's deep green, then the Nikah page glows in.
   through: { '4': '#20260f' },
@@ -137,7 +137,7 @@ window.INVITE = {
       glows: [],
       fountain: 'f3',
       particles: { petals: 10, column: [170, 780], pool: { cx: 190, cy: 1500, rx: 200, ry: 30 } },
-      monogram: { x: 530, y: 1398, w: 0.22 }
+      monogram: { x: 530, y: 1446, w: 0.22 }
     },
 
     /* ------------------------------------------------------------------ 4 · nikah */
@@ -154,7 +154,8 @@ window.INVITE = {
         { id: 'after', t: 'serif', b: [259, 1016, 680, 1053] }
       ],
       swing: [
-        { id: 'chand', src: 's4-chand', box: [300, 0, 663, 246], pivot: [468, 0], amp: 1.2, period: 5.6, phase: 0,
+        // free: drawn above the page-join fade, so the chandelier is always fully visible
+        { id: 'chand', src: 's4-chand', box: [300, 0, 663, 246], pivot: [468, 0], amp: 1.2, period: 5.6, phase: 0, free: true,
           glows: [[329, 50, 26], [353, 67, 20], [390, 27, 26], [470, 12, 28], [550, 25, 26], [588, 69, 20], [606, 46, 26]],
           glints: [[314, 140], [346, 166], [372, 178], [405, 186], [432, 200], [470, 224], [512, 200], [540, 188], [566, 180], [592, 166], [618, 142], [452, 170], [490, 174]],
           halo: { x: 468, y: 110, r: 230, i: 0.42 } }
