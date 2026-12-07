@@ -113,23 +113,30 @@
     var inner = el('div', 'sc-inner', sec);
     inner.setAttribute('aria-hidden', 'true');
     R.sec = sec; R.inner = inner;
-    // page join: slide up under the previous scene and dissolve in over its last `ov` px
-    var ov = idx > 0 && CFG.overlap ? CFG.overlap[s.id] : 0;
+    var tc = idx > 0 && CFG.through ? CFG.through[s.id] : null;
+    var ov = !tc && idx > 0 && CFG.overlap ? CFG.overlap[s.id] : 0;
     if (ov) {
+      // page join: slide up under the previous page and dissolve in over its last `ov` px
       sec.style.marginTop = (-ov / s.w * 100) + '%';
-      var tc = CFG.through && CFG.through[s.id];
-      setMask(inner, fadeTop(ov / s.h * 100, tc ? .38 : 0));
-      if (tc) {
-        // fade through a colour: previous page dims into it, this page emerges from it
-        var tn = el('div', 'join-tint', sec);
-        tn.style.height = (ov / s.h * 100) + '%';
-        var rgb = [1, 3, 5].map(function (i) { return parseInt(tc.substr(i, 2), 16); }).join(',');
-        tn.style.background = 'linear-gradient(180deg, rgba(' + rgb + ',0) 0%, rgba(' + rgb + ',.15) 10%, rgba(' + rgb + ',.5) 22%, rgba(' + rgb + ',.88) 34%, rgba(' + rgb + ',1) 44%, rgba(' + rgb + ',1) 100%)';
-        sec.insertBefore(tn, inner);
-        R.tint = tn;
-      }
+      setMask(inner, fadeTop(ov / s.h * 100));
     }
     el('div', 'sc-layer sc-base', inner);
+    if (tc) {
+      // join through a colour (page 3 -> Nikah): the previous page's floor dims fully into the
+      // Nikah wall's deep green, then this page starts right below it, its top still in shadow,
+      // so the chandelier hangs from a dark ceiling instead of over the previous page.
+      var rgb = [1, 3, 5].map(function (i) { return parseInt(tc.substr(i, 2), 16); }).join(',');
+      var c = function (a) { return 'rgba(' + rgb + ',' + a + ')'; };
+      sec.style.background = tc; sec.style.marginTop = '-1px';
+      var P = SC[idx - 1], dimH = 260;
+      var dim = el('div', 'join-dim', P.sec);
+      dim.style.height = (dimH / P.h * 100) + '%';
+      dim.style.background = 'linear-gradient(180deg, ' + c(0) + ' 0%, ' + c(.06) + ' 18%, ' + c(.22) + ' 36%, ' + c(.48) + ' 54%, ' + c(.76) + ' 72%, ' + c(.94) + ' 88%, ' + c(1) + ' 100%)';
+      P.dim = dim;
+      var top = el('div', 'sc-layer', inner);
+      top.style.left = '0'; top.style.right = '0'; top.style.top = '0'; top.style.height = (150 / s.h * 100) + '%'; top.style.zIndex = 8; // above the swaying vines, below the chandelier
+      top.style.background = 'linear-gradient(180deg, ' + c(1) + ' 0%, ' + c(.92) + ' 12%, ' + c(.72) + ' 26%, ' + c(.46) + ' 42%, ' + c(.22) + ' 60%, ' + c(.07) + ' 80%, ' + c(0) + ' 100%)';
+    }
 
     // soft sway copies (+ nested kids)
     (s.sway || []).forEach(function (sw) { buildSway(R, sw, inner, null); });
@@ -649,7 +656,7 @@
         ScrollTrigger.create({ trigger: R.sec, start: 'top 92%', once: true, onEnter: function () {
           loadScene(R).then(function () {
             R.sec.classList.add('entered');
-            gsap.fromTo([R.inner, R.tint, R.free].filter(Boolean), { opacity: 0 }, { opacity: 1, duration: REDUCED ? .8 : 1.1, ease: 'sine.out' });
+            gsap.fromTo([R.inner, R.dim, R.free].filter(Boolean), { opacity: 0 }, { opacity: 1, duration: REDUCED ? .8 : 1.1, ease: 'sine.out' });
           });
         } });
         ScrollTrigger.create({ trigger: R.sec, start: '35% bottom', once: true, onEnter: function () {
