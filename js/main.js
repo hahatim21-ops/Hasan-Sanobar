@@ -617,8 +617,9 @@
   });
 
   /* ------------------------------------------------------------------ backdrop */
-  var bdA = doc.querySelector('.bd-a'), bdB = doc.querySelector('.bd-b'), bdCur = null, bdFlip = false;
+  var bdA = doc.querySelector('.bd-a'), bdB = doc.querySelector('.bd-b'), bdCur = null, bdFlip = false, bdHold = null;
   function setBackdrop(R) {
+    if (bdHold && R !== bdHold) return;     // the gate keeps image 1 behind it until it opens
     if (!bdA || bdCur === R) return; bdCur = R;
     var next = bdFlip ? bdA : bdB, prev = bdFlip ? bdB : bdA; bdFlip = !bdFlip;
     next.style.backgroundImage = 'url("' + absUrl(R.cfg.bg) + '")';
@@ -626,7 +627,7 @@
   }
 
   /* ------------------------------------------------------------------ init */
-  CFG.scenes.forEach(buildScene);
+  CFG.scenes.filter(function (s) { return !s.gate; }).forEach(buildScene);
   var first = SC[0];
   first.sec.classList.add('entered');
   setBackdrop(first);
@@ -668,262 +669,64 @@
     });
   }
 
-  /* ------------------------------------------------------------------ gate: canvas curtains */
-  // The closed curtains ARE image 1's curtains: every row of each panel is image 1's own row,
-  // stretched shut. On tap each row eases back to its true width (the tie row leads, the rod
-  // end barely moves) and the rope ties fade in, so the last frame is image 1 pixel for pixel
-  // and the gate hands over to scene 1 with nothing to see. The سح sits on a cream disc on the
-  // closed curtains and scatters into gold sparkles as they open.
+  /* ------------------------------------------------------------------ gate: tied-back curtains */
+  // The gate IS image 1, cut into layers by tools/gate_cut.py (bare wall, wording, two curtains,
+  // two rope ties), so at rest it is image 1 pixel for pixel. On tap the ropes untie and drop,
+  // the wording and the wall fade, then the curtains glide off both sides onto the next page.
   var gate = doc.getElementById('gate'), btn = doc.getElementById('open-btn'), loader = doc.getElementById('loader');
   var sound = doc.getElementById('sound');
   window.scrollTo(0, 0);
 
-  var TIE_Y = 865;          // source px of the tie row in image 1
-  var ROPE = [805, 1192];   // rows holding the rope bows + tassels (shown only as the curtains tie)
-  // inner edge of each curtain in image 1, every 8 source rows (measured by colour, 3px inside)
-  var EDGE_L = [453,453,451,449,447,444,442,440,438,435,433,431,429,426,424,422,419,417,415,413,411,408,405,403,401,400,398,396,392,388,386,386,382,376,371,368,366,365,364,362,359,354,347,342,339,336,332,329,327,327,331,335,334,332,328,326,324,321,318,316,313,309,307,304,301,298,295,291,288,286,284,280,277,274,271,267,263,260,256,254,249,246,243,239,235,232,228,224,220,216,213,209,203,197,195,191,186,183,182,181,180,178,177,176,174,173,172,171,169,168,167,165,164,163,162,160,159,158,156,155,154,153,151,150,149,147,146,146,146,147,148,150,152,155,157,158,160,162,163,164,165,168,170,171,172,173,175,175,177,178,180,181,182,183,184,185,187,188,189,190,191,192,194,195,196,197,198,199,200,202,204,205,206,208,209,210,211,212,214,215,216,217,219,220,221,222,223,224,226,227,228,229,230,231,232,234,236,236,236,238,239,241,242,243,244,245,247,248,249,250];
-  var EDGE_R = [480,481,482,484,486,488,490,491,493,495,497,499,501,503,505,507,509,511,513,515,517,519,521,523,525,527,529,532,534,535,537,539,541,544,546,548,550,552,555,557,559,562,564,566,569,571,573,576,578,580,583,585,588,590,593,596,598,601,605,607,610,613,616,619,622,625,629,632,635,638,641,645,648,651,654,659,663,665,669,673,677,681,685,688,693,697,702,706,711,716,720,724,729,733,737,742,746,749,751,753,755,757,759,761,763,766,768,770,772,774,776,778,780,783,785,787,789,791,793,795,797,800,802,804,806,808,808,802,795,793,792,790,788,786,785,783,781,780,778,777,777,776,773,771,771,770,770,769,768,765,762,762,762,762,762,761,760,759,758,757,756,753,748,747,746,745,744,743,741,739,738,738,738,736,735,734,732,731,730,729,728,727,726,725,724,723,721,720,718,717,717,716,715,714,714,713,712,711,710,709,707,705,704,702,700,698,697,696,696,696];
-  function edgeAt(P, y) { var f = clamp(y, 0, 1671) / 8, i = Math.floor(f), u = f - i; return P[i] + ((P[i + 1] === undefined ? P[i] : P[i + 1]) - P[i]) * u; }
-  function ease3(u) { return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
-  function canvas(w, h) { var c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
-  var CU = { cv: doc.getElementById('gate-canvas'), open: -1, live: false };
-  CU.x = CU.cv.getContext('2d');
-  var fabricImg = new Image(), markImg = new Image();
-
-  // the سح on a plain cream disc with a fine gold ring (no rope, no glow); on tap the disc
-  // fades away and the letters scatter into drifting gold sparkles
-  function buildMark(W, H, dpr) {
-    if (!markImg.naturalWidth) return null;
-    var k = dpr, rd = Math.min(W * .29, 125), size = rd * 2 + 24;
-    // the mark's ink bounds, so the letters sit exactly in the middle of the disc
-    var nw = markImg.naturalWidth, nh = markImg.naturalHeight, probe = canvas(nw, nh), px = probe.getContext('2d');
-    px.drawImage(markImg, 0, 0);
-    var pd = px.getImageData(0, 0, nw, nh).data, x0 = nw, y0 = nh, x1 = 0, y1 = 0;
-    for (var yy = 0; yy < nh; yy++) for (var xx = 0; xx < nw; xx++) if (pd[(yy * nw + xx) * 4 + 3] > 40) {
-      if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy;
-    }
-    if (x1 <= x0) { x0 = 0; y0 = 0; x1 = nw; y1 = nh; }
-    var bw = x1 - x0 + 1, bh = y1 - y0 + 1, ms = Math.min(rd * 1.0 / bw, rd * 1.05 / bh);
-    var mw = bw * ms, mh = bh * ms;
-    var c = canvas(size * k, size * k), x = c.getContext('2d');
-    x.scale(k, k);
-    var cx = size / 2, cy = size / 2;
-    // soft shadow under the disc so it sits on the velvet
-    x.save(); x.shadowColor = 'rgba(24,28,10,.42)'; x.shadowBlur = 14; x.shadowOffsetY = 4;
-    x.fillStyle = '#e9e3cf'; x.beginPath(); x.arc(cx, cy, rd, 0, 6.2832); x.fill(); x.restore();
-    // pale outer rim
-    var rim = x.createRadialGradient(cx, cy, rd * .9, cx, cy, rd);
-    rim.addColorStop(0, '#efe7d2'); rim.addColorStop(1, '#d9d3bb');
-    x.fillStyle = rim; x.beginPath(); x.arc(cx, cy, rd, 0, 6.2832); x.fill();
-    // cream face
-    var face = x.createRadialGradient(cx - rd * .25, cy - rd * .3, rd * .1, cx, cy, rd * .92);
-    face.addColorStop(0, '#fffcf4'); face.addColorStop(.7, '#f8f0de'); face.addColorStop(1, '#f1e6cc');
-    x.fillStyle = face; x.beginPath(); x.arc(cx, cy, rd * .9, 0, 6.2832); x.fill();
-    // fine gold ring
-    x.strokeStyle = '#c9a35a'; x.lineWidth = 1.6; x.beginPath(); x.arc(cx, cy, rd * .9, 0, 6.2832); x.stroke();
-    // the initials, in their own olive, centred
-    var mx = cx - mw / 2, my = cy - mh / 2;
-    x.drawImage(markImg, x0, y0, bw, bh, mx, my, mw, mh);
-    // points on the letterforms for the burst
-    var mc = canvas(mw, mh), mxc = mc.getContext('2d');
-    mxc.drawImage(markImg, x0, y0, bw, bh, 0, 0, mw, mh);
-    var d = mxc.getImageData(0, 0, mc.width, mc.height).data, pts = [];
-    for (yy = 0; yy < mc.height; yy += 2) for (xx = 0; xx < mc.width; xx += 2) if (d[(yy * mc.width + xx) * 4 + 3] > 140) pts.push([mx + xx, my + yy]);
-    for (var i = pts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), q = pts[i]; pts[i] = pts[j]; pts[j] = q; }
-    var sp = canvas(32, 32), sx = sp.getContext('2d'), rg = sx.createRadialGradient(16, 16, 0, 16, 16, 16);
-    rg.addColorStop(0, 'rgba(255,250,225,1)'); rg.addColorStop(.25, 'rgba(255,222,140,.85)'); rg.addColorStop(1, 'rgba(255,200,90,0)');
-    sx.fillStyle = rg; sx.fillRect(0, 0, 32, 32);
-    return { c: c, size: size, pts: pts.slice(0, 260), sprite: sp, burst: null };
+  var GS = CFG.scenes.filter(function (s) { return s.gate; })[0];
+  var GB = window.INVITE_GATE || {};
+  var gArt = gate.querySelector('.gate-art');
+  function gsrc(n, png) { return absUrl('assets/derived/' + n + '.' + (WEBP ? 'webp' : png || 'png')); }
+  function gLayer(cls, parent, b, pb, src) {
+    var e = el('div', cls, parent); place(e, b, GS, pb);
+    if (src) e.dataset.src = src;
+    return e;
+  }
+  bdHold = { cfg: GS }; setBackdrop(bdHold);
+  var gWall = gLayer('g-wall', gArt, [0, 0, GS.w, GS.h], null, gsrc('gate-wall', 'jpg'));
+  var gFace = el('div', 'g-face', gArt);
+  var gInk = gLayer('g-ink', gFace, (window.INVITE_CLEAN || {})[GS.id], null, gsrc('s' + GS.id + '-ink'));
+  if (GS.monogram) {
+    var gm = el('div', 'mono', gFace); gm.innerHTML = MONO_SVG;
+    gm.style.left = (GS.monogram.x / GS.w * 100) + '%'; gm.style.top = (GS.monogram.y / GS.h * 100) + '%';
+  }
+  var gLayers = [gWall, gInk];
+  ['L', 'R'].forEach(function (k) {
+    var half = el('div', 'g-half ' + k.toLowerCase(), gArt);
+    var cb = GB['curt' + k], rb = GB['rope' + k];
+    if (!cb) return;
+    var curt = gLayer('g-curt', half, cb, null, gsrc('gate-curt' + k));
+    var rope = gLayer('g-rope', curt, rb, cb, gsrc('gate-rope' + k));
+    // the rope swings / unties about its knot
+    var knot = k === 'L' ? [92, 866] : [848, 866];
+    rope.style.transformOrigin = ((knot[0] - rb[0]) / (rb[2] - rb[0]) * 100) + '% ' + ((knot[1] - rb[1]) / (rb[3] - rb[1]) * 100) + '%';
+    gLayers.push(curt, rope);
+  });
+  function gLoad(e) {
+    return new Promise(function (res) {
+      var i = new Image(); i.decoding = 'async';
+      i.onload = function () {
+        var go = function () { e.style.backgroundImage = 'url("' + i.src + '")'; res(); };
+        if (i.decode) i.decode().then(go, go); else go();
+      };
+      i.onerror = function () { res(); };
+      i.src = e.dataset.src;
+    });
   }
 
-  function setupCurtains() {
-    var W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    CU.cv.width = Math.round(W * dpr); CU.cv.height = Math.round(H * dpr);
-    CU.W = W; CU.H = H; CU.dpr = dpr;
-    var rc = first.sec.getBoundingClientRect(), sc = rc.width / 941;
-    CU.colL = rc.left; CU.colR = rc.right; CU.Wc = rc.width; CU.top = rc.top; CU.sc = sc;
-    // the picture the panels are cut from (image 1; plain fabric if it failed to load)
-    var src = first.img;
-    if (!src) {
-      src = canvas(941, 1672); var sx = src.getContext('2d'); sx.fillStyle = '#8f9466'; sx.fillRect(0, 0, 941, 1672);
-      if (fabricImg.naturalWidth) for (var fx = 0; fx < 941; fx += 400) sx.drawImage(fabricImg, fx, 0, 400, 1672);
-    }
-    CU.src = src;
-    // closed velvet texture (left panel; the right one is its mirror), drawn while the panels are shut
-    var k = Math.min(dpr, 1.5), pw = rc.width * .52;
-    var off = canvas(pw * k, H * k), o = off.getContext('2d');
-    o.fillStyle = '#8f9466'; o.fillRect(0, 0, off.width, off.height);
-    var fold = Math.min(rc.width * .9, 420) * k;
-    if (fabricImg.naturalWidth) for (var fx2 = off.width; fx2 > -fold; fx2 -= fold) o.drawImage(fabricImg, fx2 - fold, 0, fold, off.height);
-    o.fillStyle = 'rgba(141,147,99,.2)'; o.fillRect(0, 0, off.width, off.height);
-    var gv = o.createLinearGradient(0, 0, 0, off.height);
-    gv.addColorStop(0, 'rgba(30,34,14,.3)'); gv.addColorStop(.18, 'rgba(30,34,14,0)'); gv.addColorStop(.84, 'rgba(30,34,14,0)'); gv.addColorStop(1, 'rgba(30,34,14,.26)');
-    o.fillStyle = gv; o.fillRect(0, 0, off.width, off.height);
-    var ew = 30 * k, eg = o.createLinearGradient(off.width - ew, 0, off.width, 0);
-    eg.addColorStop(0, 'rgba(30,34,14,0)'); eg.addColorStop(.7, 'rgba(30,34,14,.22)'); eg.addColorStop(1, 'rgba(30,34,14,.4)');
-    o.fillStyle = eg; o.fillRect(off.width - ew, 0, ew, off.height);
-    var offR = canvas(off.width, off.height), orr = offR.getContext('2d');
-    orr.translate(off.width, 0); orr.scale(-1, 1); orr.drawImage(off, 0, 0);
-    CU.offL = off; CU.offR = offR; CU.k = k;
-    var ov = (CFG.overlap && SC[1] && CFG.overlap[SC[1].id]) || 120;
-    var rows = [], step = 2, sh = step / sc;
-    for (var y = 0; y < H; y += step) {
-      var yr = (y + step / 2 - rc.top) / sc, yi = clamp(yr, 0, 1671);
-      var tail = clamp((yr - (1672 - ov)) / ov, 0, 1);
-      var r = { y: y, yi: yi, sy: clamp(yr - sh / 2, 0, 1672 - sh), sh: sh,
-                eL: edgeAt(EDGE_L, yi), eR: edgeAt(EDGE_R, yi),
-                d: .42 * clamp(Math.abs(yi - TIE_Y) / 820, 0, 1), tail: tail * tail * (3 - 2 * tail) };
-      // how much this row belongs to the rope zone (soft at both ends, no visible band)
-      var w1 = clamp((yi - (ROPE[0] - 60)) / 110, 0, 1), w2 = clamp(((ROPE[1] + 60) - yi) / 110, 0, 1);
-      r.rope = Math.min(w1 * w1 * (3 - 2 * w1), w2 * w2 * (3 - 2 * w2));
-      rows.push(r);
-    }
-    CU.rows = rows; CU.step = step;
-    CU.mark = buildMark(rc.width, H, dpr); CU.mx = rc.left + rc.width / 2; CU.my = H * .42;
-    CU.dust = [];
-    for (var i = 0; i < 34; i++) CU.dust.push({ x: rnd(rc.left, rc.right), y: rnd(0, H), vy: -rnd(5, 14), vx: rnd(-3, 3), r: rnd(.8, 2.2), ph: rnd(0, 6.3) });
-  }
-
-  function drawRow(x, img, sy, sh, sx0, sx1, dx0, dx1, dy0, dy1) {
-    if (dx1 - dx0 > .5 && sx1 - sx0 > .5) x.drawImage(img, sx0, sy, sx1 - sx0, sh, dx0, dy0, dx1 - dx0, dy1 - dy0);
-  }
-
-  function drawCurtains(now) {
-    var x = CU.x, dpr = CU.dpr, sc = CU.sc, img = CU.src;
-    if (!CU.rows) return -1;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
-    x.clearRect(0, 0, CU.cv.width, CU.cv.height);
-    var t = CU.open >= 0 ? (now - CU.open) / 1000 : -1, time = now / 1000;
-    var L0 = CU.colL, R1 = CU.colR, cL = CU.colL + CU.Wc * .505, cR = CU.colL + CU.Wc * .495;
-    for (var i = 0; i < CU.rows.length; i++) {
-      var r = CU.rows[i];
-      var u = t < 0 ? 0 : ease3(clamp((t - .1 - r.d) / 1.9, 0, 1));
-      var amp = t < 0 ? 1.2 : 5 * Math.sin(Math.PI * u);
-      var rip = amp * Math.sin(r.yi * .011 + time * (t < 0 ? 1.1 : 4));
-      var xl = cL + (L0 + r.eL * sc - cL) * u + rip;
-      var xr = cR + (L0 + r.eR * sc - cR) * u - rip * .9;
-      var dy0 = Math.round(r.y * dpr), dy1 = Math.round((r.y + CU.step) * dpr);
-      var al = 1 - r.tail * u * u;
-      if (al <= .003) continue;
-      x.globalAlpha = al;
-      var ld0 = L0 * dpr, ld1 = xl * dpr, rd0 = xr * dpr, rd1 = R1 * dpr;
-      // image 1's own rows underneath (exact at the end) ...
-      drawRow(x, img, r.sy, r.sh, 0, r.eL, ld0, ld1, dy0, dy1);
-      drawRow(x, img, r.sy, r.sh, r.eR, 941, rd0, rd1, dy0, dy1);
-      // ... under the soft closed velvet, which melts away as the panels gather
-      // (over the rope rows it stays until the very end, so the ties appear as they cinch)
-      var v1 = clamp((u - .28) / .55, 0, 1), v2 = clamp((u - .62) / .38, 0, 1);
-      v1 = 1 - v1 * v1 * (3 - 2 * v1); v2 = 1 - v2 * v2 * (3 - 2 * v2);
-      var v = v1 + (v2 - v1) * r.rope;
-      if (v > .003) {
-        x.globalAlpha = al * v;
-        var fy = r.y * CU.k, fh = Math.min(CU.step * CU.k, CU.offL.height - fy);
-        if (fh > 0) {
-          if (ld1 - ld0 > .5) x.drawImage(CU.offL, 0, fy, CU.offL.width, fh, ld0, dy0, ld1 - ld0, dy1 - dy0);
-          if (rd1 - rd0 > .5) x.drawImage(CU.offR, 0, fy, CU.offR.width, fh, rd0, dy0, rd1 - rd0, dy1 - dy0);
-        }
-      }
-    }
-    x.globalAlpha = 1;
-    // seam shadow where the closed panels meet
-    var seam = t < 0 ? 1 : 1 - clamp(t / .5, 0, 1);
-    if (seam > 0) {
-      var sxm = (CU.colL + CU.Wc / 2) * dpr, g = x.createLinearGradient(sxm - 10 * dpr, 0, sxm + 10 * dpr, 0);
-      g.addColorStop(0, 'rgba(20,24,8,0)'); g.addColorStop(.5, 'rgba(20,24,8,' + (.35 * seam) + ')'); g.addColorStop(1, 'rgba(20,24,8,0)');
-      x.fillStyle = g; x.fillRect(sxm - 10 * dpr, 0, 20 * dpr, CU.cv.height);
-    }
-    drawDecor(t, time);
-    drawMark(t, time);
-    return t;
-  }
-
-  function drawDecor(t, time) {
-    var x = CU.x, dpr = CU.dpr, M = CU.mark;
-    x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // drifting gold dust in the air
-    var dt = CU.lastD ? Math.min(.05, time - CU.lastD) : .016; CU.lastD = time;
-    var dfade = t < 0 ? 1 : 1 - clamp((t - 1.6) / .8, 0, 1);
-    if (M && dfade > 0) {
-      x.globalCompositeOperation = 'lighter';
-      for (var i = 0; i < CU.dust.length; i++) {
-        var p = CU.dust[i];
-        p.y += p.vy * dt; p.x += (p.vx + Math.sin(time * .6 + p.ph) * 4) * dt;
-        if (p.y < -10) { p.y = CU.H + 10; p.x = rnd(CU.colL, CU.colR); }
-        var a = (.2 + .35 * Math.pow(.5 + .5 * Math.sin(time * 1.8 + p.ph * 3), 3)) * dfade, rr = p.r * 3;
-        x.globalAlpha = a; x.drawImage(M.sprite, p.x - rr, p.y - rr, rr * 2, rr * 2);
-      }
-      x.globalCompositeOperation = 'source-over';
-    }
-    x.globalAlpha = 1; x.setTransform(1, 0, 0, 1, 0, 0);
-  }
-
-  function drawMark(t, time) {
-    var M = CU.mark; if (!M) return;
-    var x = CU.x, dpr = CU.dpr, ox = CU.mx - M.size / 2, oy = CU.my - M.size / 2;
-    var dt = CU.lastT ? Math.min(.05, time - CU.lastT) : .016; CU.lastT = time;
-    var fade = t < 0 ? 1 : 1 - clamp(t / .55, 0, 1);
-    if (fade > 0) {
-      var sc = t < 0 ? 1 : 1 + .06 * (1 - fade);
-      x.setTransform(dpr * sc, 0, 0, dpr * sc, CU.mx * dpr, CU.my * dpr);
-      x.globalAlpha = fade;
-      x.drawImage(M.c, -M.size / 2, -M.size / 2, M.size, M.size);
-    }
-    if (t >= 0) {
-      if (!M.burst) M.burst = M.pts.map(function (p) {
-        var dx = p[0] - M.size / 2, dy = p[1] - M.size / 2;
-        return { x: ox + p[0], y: oy + p[1], vx: dx * rnd(.5, 1.3) + rnd(-25, 25), vy: dy * rnd(.3, .8) - rnd(25, 85),
-                 life: rnd(1.1, 2.2), age: -rnd(0, .3), r: rnd(1.1, 2.8), ph: rnd(0, 6.3) };
-      });
-      x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      x.globalCompositeOperation = 'lighter';
-      for (var i = 0; i < M.burst.length; i++) {
-        var p = M.burst[i]; p.age += dt;
-        if (p.age < 0 || p.age > p.life) continue;
-        p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.vy = p.vy * .985 - 6 * dt;
-        var u = p.age / p.life, a = (u < .15 ? u / .15 : 1 - (u - .15) / .85) * (.6 + .4 * Math.sin(time * 9 + p.ph));
-        x.globalAlpha = Math.max(0, a) * .75;
-        var r = p.r * (.8 + .7 * (1 - u));
-        x.drawImage(M.sprite, p.x - r * 2, p.y - r * 2, r * 4, r * 4);
-      }
-      x.globalCompositeOperation = 'source-over';
-    }
-    x.globalAlpha = 1; x.setTransform(1, 0, 0, 1, 0, 0);
-  }
-
-  var shade = gate.querySelector('.gate-shade');
-  function gateLoop(now) {
-    if (!CU.live) return;
-    var t = drawCurtains(now);
-    if (t >= 0) {
-      shade.style.opacity = (1 - clamp((t - .3) / 1.2, 0, 1)).toFixed(3);
-      // the last frame already equals scene 1, so this hand-over is invisible
-      var f = clamp((t - 2.4) / .4, 0, 1);
-      gate.style.opacity = (1 - f).toFixed(3);
-      if (t > 2.85) { CU.live = false; gateDone(); return; }
-    }
-    requestAnimationFrame(gateLoop);
-  }
-
-  function whenImg(img, src) { return new Promise(function (res) { img.onload = img.onerror = function () { res(); }; img.src = src; }); }
-  var gateReady = Promise.all([
-    loadScene(first),
-    whenImg(fabricImg, absUrl(WEBP ? 'assets/derived/fabric.webp' : 'assets/derived/fabric.jpg')),
-    whenImg(markImg, absUrl(WEBP ? 'assets/derived/mark.webp' : 'assets/derived/mark.png'))
-  ]);
+  var gateReady = Promise.all(gLayers.map(gLoad).concat([loadScene(first)]));
   Promise.race([gateReady, new Promise(function (r) { setTimeout(r, 7000); })]).then(function () {
-    setupCurtains();
-    CU.live = true; requestAnimationFrame(gateLoop);
+    gate.classList.add('ready');
     loader.classList.add('done');
     setTimeout(function () { loader.remove(); }, 900);
     // prefetch music after first paint
     setTimeout(function () { window.InviteAudio.prefetch(); }, 300);
   });
   setupScroll();
-  var rsz = 0;
-  window.addEventListener('resize', function () {
-    clearTimeout(rsz);
-    rsz = setTimeout(function () { if (CU.live && CU.open < 0) setupCurtains(); }, 120);
-  });
 
   // block scroll gestures on the gate
   gate.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
@@ -932,25 +735,19 @@
   var opened = false;
   function gateDone() {
     gate.remove();
-    root.classList.remove('locked');
     if (window.ScrollTrigger) ScrollTrigger.refresh();
-    request();
-    revealScene(first);
-    showSound();
   }
   function openGate() {
     if (opened) return; opened = true;
     window.InviteAudio.start();
     btn.disabled = true;
-    gate.classList.add('opening');
-    if (REDUCED || !CU.rows) {
-      CU.live = false;
-      gate.style.transition = 'opacity .9s ease';
-      requestAnimationFrame(function () { gate.style.opacity = 0; });
-      setTimeout(gateDone, 950);
-      return;
-    }
-    CU.open = performance.now();
+    gate.classList.add(REDUCED ? 'fade' : 'open');
+    bdHold = null; setBackdrop(first);
+    // the page underneath is live as soon as the wall starts to clear
+    root.classList.remove('locked');
+    request();
+    setTimeout(function () { revealScene(first); showSound(); }, REDUCED ? 500 : 1500);
+    setTimeout(gateDone, REDUCED ? 950 : 4800);
   }
   btn.addEventListener('click', openGate);
 

@@ -151,38 +151,62 @@ button { font: inherit; }
 .hotspot:focus-visible { outline: 2px solid rgba(195,154,78,.8); outline-offset: 2px; border-radius: 6px; }
 
 /* ------------------------------------------------------------------ gate */
+/* image 1 in layers, covering the column: bare wall / wording / two curtains with their ropes */
 .gate { position: fixed; inset: 0; z-index: 50; overflow: hidden; touch-action: none; }
-.gate-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.gate-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: radial-gradient(ellipse 50% 60% at 50% 46%, rgba(255,240,200,.10), rgba(0,0,0,0) 60%),
-              linear-gradient(90deg, rgba(0,0,0,.18), rgba(0,0,0,0) 20%, rgba(0,0,0,0) 80%, rgba(0,0,0,.18)); }
+.gate.open, .gate.fade { pointer-events: none; }
+.gate-stage { position: absolute; top: 0; bottom: 0; left: 50%; width: var(--col); transform: translateX(-50%); overflow: hidden; }
+.gate-art { position: absolute; left: 50%; top: 50%; aspect-ratio: 941 / 1672;
+  width: max(100%, calc(100vh * 941 / 1672)); width: max(100%, calc(100dvh * 941 / 1672));
+  transform: translate(-50%, -50%); }
+.gate-art > div, .g-face > div, .g-half > div, .g-curt > div { position: absolute; }
+.g-wall, .g-ink, .g-curt, .g-rope { background-size: 100% 100%; background-repeat: no-repeat; }
+.g-wall { transition: opacity 2.4s ease .3s; }
+.g-face { inset: 0; transition: opacity 1.2s ease .2s, transform 1.8s ease; }
+.g-half { inset: 0; transition: transform 3.8s cubic-bezier(.45, .05, .3, 1) .9s; will-change: transform; }
+/* curtains breathe from the rod, opposite phase */
+.g-curt { animation: gSway 4.5s ease-in-out infinite alternate; }
+.g-half.l .g-curt { transform-origin: 0 0; }
+.g-half.r .g-curt { transform-origin: 100% 0; animation-delay: -2.2s; }
+@keyframes gSway { 0% { transform: skewX(.7deg) scaleX(1); } 100% { transform: skewX(-.7deg) scaleX(1.012); } }
+.g-rope { animation: gTassel 3.6s ease-in-out infinite alternate; }
+.g-half.r .g-rope { animation-delay: -1.7s; }
+@keyframes gTassel { 0% { transform: rotate(-1.2deg); } 100% { transform: rotate(1.2deg); } }
+/* hidden until every layer is decoded (the loader covers it meanwhile) */
+.gate:not(.ready) .gate-art { visibility: hidden; }
+
+/* "TAP TO OPEN": quiet white caps that breathe */
 .gate-hit {
   position: absolute; inset: 0; z-index: 3; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .gate-hit:focus-visible { outline: none; }
-/* cream pill with a gold rim, like a card's ribbon label */
-.gate-pill {
-  position: absolute; left: 50%; top: 67%; transform: translate(-50%, -50%);
-  padding: 13px 28px 13px calc(28px + .26em); border-radius: 999px; white-space: nowrap;
-  font-family: var(--caps); font-size: 13px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; line-height: 1;
-  color: #4e4a2c;
-  background: linear-gradient(180deg, #fffaf0 0%, #f6ecd6 100%);
-  border: 1.5px solid #c9a35a;
-  box-shadow: 0 0 0 3px rgba(255, 248, 230, .28), 0 10px 26px rgba(28, 32, 12, .38), inset 0 1px 0 #fff;
-  animation: pillFloat 3.2s ease-in-out infinite;
-  transition: opacity .45s ease, transform .45s ease;
+.gate-tap {
+  position: absolute; left: 0; right: 0; bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  padding-left: .42em; text-align: center; white-space: nowrap;
+  font-family: var(--serif); font-size: 13px; font-weight: 600; letter-spacing: .42em; text-transform: uppercase; line-height: 1;
+  color: #4e4a2c; text-shadow: 0 0 10px rgba(255, 249, 236, .95), 0 0 22px rgba(255, 246, 228, .8);
+  animation: gBreathe 2.4s ease-in-out infinite;
 }
-.gate-pill::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 1px solid rgba(246, 226, 168, .8);
-  animation: pillRing 2.6s ease-out infinite; pointer-events: none; }
-@keyframes pillFloat { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 4px)); } }
-@keyframes pillRing { 0% { transform: scale(.96); opacity: .9; } 100% { transform: scale(1.18, 1.5); opacity: 0; } }
-.gate-hit:focus-visible .gate-pill { outline: 2px solid #f6ecd2; outline-offset: 5px; }
-.gate.opening .gate-pill { opacity: 0; transform: translate(-50%, -50%) scale(.92); animation: none; }
-.gate.opening .gate-pill::after { animation: none; opacity: 0; }
-.gate-mono { position: absolute; z-index: 4; left: 50%; bottom: max(18px, 3.2svh); width: min(34vw, 150px); transform: translateX(-50%);
-  color: #f2e6c6; opacity: .9; pointer-events: none; transition: opacity .5s ease; }
-.gate.opening .gate-mono { opacity: 0; }
+@keyframes gBreathe { 50% { opacity: .45; } }
+.gate-hit:focus-visible .gate-tap { outline: 1px solid rgba(78,74,44,.6); outline-offset: 8px; }
+
+/* opening: ropes untie and drop, wording + wall fade, curtains glide off both sides */
+.gate.open .gate-tap { opacity: 0; transition: opacity .4s; animation: none; }
+.gate.open .g-face { opacity: 0; transform: scale(1.04); }
+.gate.open .g-wall { opacity: 0; }
+.gate.open .g-half.l { transform: translateX(-62%); }
+.gate.open .g-half.r { transform: translateX(62%); }
+.gate.open .g-half.l .g-rope { animation: gUntieL 1.8s cubic-bezier(.5, 0, .9, .6) forwards; }
+.gate.open .g-half.r .g-rope { animation: gUntieR 1.8s cubic-bezier(.5, 0, .9, .6) forwards; }
+@keyframes gUntieL {
+  0% { transform: none; opacity: 1; }
+  22% { transform: translate(-2%, -3%) rotate(-6deg) scale(1.04, .96); }
+  100% { transform: translate(-8%, 60%) rotate(24deg) scale(.9); opacity: 0; } }
+@keyframes gUntieR {
+  0% { transform: none; opacity: 1; }
+  22% { transform: translate(2%, -3%) rotate(6deg) scale(1.04, .96); }
+  100% { transform: translate(8%, 60%) rotate(-24deg) scale(.9); opacity: 0; } }
+.gate.fade { opacity: 0; transition: opacity .9s ease; }
 
 /* ------------------------------------------------------------------ sound toggle */
 .sound {
@@ -213,7 +237,7 @@ button { font: inherit; }
 
 /* ------------------------------------------------------------------ reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .sway, .anim, .loader-mark, .loader-line, .gate-pill, .gate-pill::after, .loc.shown::after { animation: none !important; }
+  .sway, .anim, .loader-mark, .loader-line, .gate-tap, .g-curt, .g-rope, .loc.shown::after { animation: none !important; }
   .sc-canvas { display: none; }
   .sound.playing .eq i { animation: none !important; transform: scaleY(.7); }
   .sound.playing .eq i:nth-child(2n) { transform: scaleY(.45); }

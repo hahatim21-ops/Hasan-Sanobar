@@ -25,7 +25,7 @@ window.INVITE = {
   scenes: [
     /* ------------------------------------------------------------------ 1 · curtains */
     {
-      id: '1', w: 941, h: 1672,
+      id: '1', w: 941, h: 1672, gate: true,   // the opening gate (tools/gate_cut.py), not a scroll page
       webp: 'assets/derived/s1.webp', png: 'assets/1.png', bg: 'assets/derived/bg-1.jpg',
       title: 'Save the Date',
       alt: 'Save the Date. Sage velvet curtains tied back with gold rope and tassels. Arabic monogram سح. Hasan & Sanobar. Save the Date — 28th December 2026.',
@@ -99,10 +99,10 @@ window.INVITE = {
 
     /* ------------------------------------------------------------------ 3 · main invitation */
     {
-      id: '3', w: 941, h: 1670,
+      id: '3', w: 941, h: 1672,
       webp: 'assets/derived/s3.webp', png: 'assets/3.png', bg: 'assets/derived/bg-3.jpg',
       title: 'Wedding Invitation',
-      alt: 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ — In the name of Allah, the Most Gracious, the Most Merciful. With the blessings of Late Moti Hameed Khan, Mrs Roshan Moti Khan, Mr and Mrs Najma Mohiyuddin Hameed Khan. We cordially invite you to the wedding of Hasan, S/O Mrs. Uruj & Zakir Moti Khan, & Sanobar, D/O Mrs. Rehana & Dr. Arshif Jattu.',
+      alt: 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ — In the name of Allah, the Most Gracious, the Most Merciful. With the blessings of Late Moti Hameed Khan, Mrs Roshan Moti Khan, Mr and Mrs Najma Mohiyuddin Hameed Khan. We cordially invite you to the wedding of Hasan, S/O Mrs. Uruj & Zakir Moti Khan, & Sanobar, D/O Mrs. Rehana & Dr. Asif Jattu.',
       text: [
         { id: 'bism', t: 'arabic', b: [235, 283, 706, 352], glyph: { src: 'glyph-3-bism', b: [227, 275, 714, 360] }, shimmer: true },
         { id: 'orn1', t: 'orn', b: [370, 370, 569, 393] },
@@ -120,7 +120,7 @@ window.INVITE = {
         { id: 'ampR', t: 'orn', dir: 'ltr', b: [534, 994, 661, 1004] },
         { id: 'amp', t: 'script', b: [434, 962, 506, 1027] },
         { id: 'sanobar', t: 'script', b: [160, 1040, 672, 1186] },
-        { id: 'do', t: 'serif', b: [192, 1191, 753, 1215] }
+        { id: 'do', t: 'serif', b: [192, 1191, 753, 1217] }
       ],
       sway: [
         { id: 'blossomL', r: 0.55, d: 6, dl: 0, f: 22, o: [110, 0],
