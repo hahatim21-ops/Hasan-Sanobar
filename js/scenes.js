@@ -276,28 +276,32 @@ window.INVITE = {
     /* ------------------------------------------------------------------ closing */
     {
       id: 'closing', w: 941, h: 1672,
-      webp: 'assets/derived/sclosing-plate.webp', png: 'assets/derived/sclosing-plate.png', bg: 'assets/derived/bg-closing.jpg',
+      webp: 'assets/derived/sclosing-moved.webp', png: 'assets/derived/sclosing-moved.png', bg: 'assets/derived/bg-closing.jpg',
       title: 'Until We Celebrate',
       alt: 'Until We Celebrate. Your presence and blessings are the most precious gifts we could ask for. As we begin this beautiful new chapter, we look forward to being surrounded by your love, warmth, and heartfelt wishes. Regards, Khan Family & Friends.',
+      // the wording + card sit 78px higher than in assets/closing.png (tools/move_block.py) to make
+      // room for the countdown above the fountain
       text: [
-        { id: 'until', t: 'serif', b: [205, 466, 742, 492] },
-        { id: 'orn1', t: 'orn', b: [286, 522, 641, 566] },
-        { id: 'p1', t: 'serif', b: [181, 601, 760, 687] },
-        { id: 'p2a', t: 'serif', b: [171, 719, 771, 755] },
-        { id: 'p2b', t: 'serif', b: [144, 763, 790, 799] },
-        { id: 'p2c', t: 'serif', b: [342, 807, 599, 842] },
-        { id: 'orn2', t: 'orn', b: [328, 873, 612, 917] },
-        { id: 'card', t: 'border', b: [176, 947, 766, 1113] },
-        { id: 'regards', t: 'serif', b: [388, 977, 561, 997] },
-        { id: 'khan', t: 'script', b: [203, 1017, 735, 1088] }
+        { id: 'until', t: 'serif', b: [205, 388, 742, 414] },
+        { id: 'orn1', t: 'orn', b: [280, 444, 660, 488] },
+        { id: 'p1', t: 'serif', b: [181, 523, 760, 609] },
+        { id: 'p2a', t: 'serif', b: [171, 641, 771, 677] },
+        { id: 'p2b', t: 'serif', b: [144, 685, 790, 721] },
+        { id: 'p2c', t: 'serif', b: [342, 729, 599, 764] },
+        { id: 'orn2', t: 'orn', b: [280, 795, 660, 839] },
+        { id: 'card', t: 'border', b: [176, 869, 766, 1035] },
+        { id: 'regards', t: 'serif', b: [388, 899, 561, 919] },
+        { id: 'khan', t: 'script', b: [203, 939, 735, 1010] }
       ],
       swing: [
         { id: 'lan', src: 'sclosing-lan', box: [788, 127, 891, 502], pivot: [836, 140], amp: 1.8, period: 4.5, phase: 2.2,
           glows: [[838, 400, 52]], halo: { x: 838, y: 400, r: 120, i: 0.32 } }
       ],
       glows: [],
+      // countdown to the Nikah (26 Dec 2026, after Maghrib, Mumbai), between the card and the fountain
+      countdown: { b: [196, 1046, 745, 1140], to: '2026-12-26T18:00:00+05:30' },
       sweeps: [
-        { id: 'card', kind: 'card', b: [177, 948, 765, 1112], radius: 25, every: 9, dur: 1.8, blend: 'screen', alpha: 0.5, after: 'khan' }
+        { id: 'card', kind: 'card', b: [177, 870, 765, 1034], radius: 25, every: 9, dur: 1.8, blend: 'screen', alpha: 0.5, after: 'khan' }
       ],
       sway: [
         { id: 'topL', r: 0.5, d: 6, dl: 0, f: 20, o: [200, 0],

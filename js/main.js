@@ -166,6 +166,9 @@
     mono.style.left = (m.x / s.w * 100) + '%'; mono.style.top = (m.y / s.h * 100) + '%';
     if (m.w) mono.style.width = 'min(' + (m.w * 100) + '%, 130px)';
 
+    // countdown (closing page): live numbers in the page's own type, between the card and the fountain
+    if (s.countdown) buildCountdown(R, s.countdown, sec);
+
     // location pill + hotspots (outside the aria-hidden inner)
     if (s.button) {
       var b = s.button, a = el('a', 'loc ' + b.style, sec);
@@ -188,6 +191,32 @@
     // particles canvas
     if (s.particles && !REDUCED) R.particles = new Particles(R, inner);
     return R;
+  }
+
+  function buildCountdown(R, c, sec) {
+    var s = R.cfg, box = el('div', 'countdown', sec);
+    place(box, c.b, s);
+    box.setAttribute('role', 'timer');
+    var to = Date.parse(c.to), units = [['Days', 864e5], ['Hours', 36e5], ['Minutes', 6e4], ['Seconds', 1e3]];
+    var nums = units.map(function (u, i) {
+      if (i) el('span', 'cd-sep', box);
+      var w = el('div', 'cd-u', box), n = el('b', 'cd-n', w);
+      el('i', 'cd-l', w).textContent = u[0];
+      return n;
+    });
+    var lastLabel = '';
+    function tick() {
+      var left = Math.max(0, to - Date.now()), v = [];
+      units.forEach(function (u, i) {
+        var q = Math.floor(left / u[1]); left -= q * u[1]; v.push(q);
+        var t = i ? (q < 10 ? '0' : '') + q : String(q);
+        if (nums[i].textContent !== t) nums[i].textContent = t;
+      });
+      var label = v[0] + ' days, ' + v[1] + ' hours and ' + v[2] + ' minutes until the Nikah';
+      if (label !== lastLabel) { box.setAttribute('aria-label', label); lastLabel = label; }
+    }
+    tick(); setInterval(tick, 1000);
+    R.countdown = box;
   }
 
   function buildSway(R, sw, parent, parentBox) {
@@ -427,6 +456,7 @@
   }
 
   function showButton(R, instant) {
+    if (R.countdown) R.countdown.classList.add('shown');
     if (!R.button) return;
     var b = R.button; b.classList.add('shown');
     if (!hasGSAP) { b.style.opacity = 1; return; }

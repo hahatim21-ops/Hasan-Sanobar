@@ -20,7 +20,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "assets")
 D = os.path.join(A, "derived")
-FILE = {"1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "dua": "dua", "closing": "closing"}
+FILE = {"1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "dua": "dua", "closing": "derived/closing-moved"}  # closing: wording lifted by tools/move_block.py
 DEBUG = os.environ.get("TEXTLESS_DEBUG")
 
 
