@@ -26,6 +26,7 @@ from textless import grain_like  # noqa: E402
 # inner edges of the curtains in image 1, every 8 rows (measured + smoothed)
 EDGE_L = [453,453,451,449,447,444,442,440,438,435,433,431,429,426,424,422,419,417,415,413,411,408,405,403,401,400,398,396,392,388,386,386,382,376,371,368,366,365,364,362,359,354,347,342,339,336,332,329,327,327,331,335,334,332,328,326,324,321,318,316,313,309,307,304,301,298,295,291,288,286,284,280,277,274,271,267,263,260,256,254,249,246,243,239,235,232,228,224,220,216,213,209,203,197,195,191,186,183,182,181,180,178,177,176,174,173,172,171,169,168,167,165,164,163,162,160,159,158,156,155,154,153,151,150,149,147,146,146,146,147,148,150,152,155,157,158,160,162,163,164,165,168,170,171,172,173,175,175,177,178,180,181,182,183,184,185,187,188,189,190,191,192,194,195,196,197,198,199,200,202,204,205,206,208,209,210,211,212,214,215,216,217,219,220,221,222,223,224,226,227,228,229,230,231,232,234,236,236,236,238,239,241,242,243,244,245,247,248,249,250]
 EDGE_R = [480,481,482,484,486,488,490,491,493,495,497,499,501,503,505,507,509,511,513,515,517,519,521,523,525,527,529,532,534,535,537,539,541,544,546,548,550,552,555,557,559,562,564,566,569,571,573,576,578,580,583,585,588,590,593,596,598,601,605,607,610,613,616,619,622,625,629,632,635,638,641,645,648,651,654,659,663,665,669,673,677,681,685,688,693,697,702,706,711,716,720,724,729,733,737,742,746,749,751,753,755,757,759,761,763,766,768,770,772,774,776,778,780,783,785,787,789,791,793,795,797,800,802,804,806,808,808,802,795,793,792,790,788,786,785,783,781,780,778,777,777,776,773,771,771,770,770,769,768,765,762,762,762,762,762,761,760,759,758,757,756,753,748,747,746,745,744,743,741,739,738,738,738,736,735,734,732,731,730,729,728,727,726,725,724,723,721,720,718,717,717,716,715,714,714,713,712,711,710,709,707,705,704,702,700,698,697,696,696,696]
+TIE_BAND = (806, 1250)     # rows replaced by velvet once the ties drop
 ROPE_BOX = {"L": (0, 818, 212, 1184), "R": (738, 818, 941, 1184)}
 DEBUG = os.environ.get("GATE_DEBUG")
 
@@ -120,9 +121,12 @@ def main():
 
     # ---- curtains with the ropes painted out (velvet folds continue vertically)
     cbody = curt["L"] | curt["R"]
-    hole = (rope & cbody).astype(np.uint8)
-    hole = cv2.dilate(hole, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
-    # vertical-first fill: blur strongly along y so the folds run through the hole
+    # the whole gathered band of each tie (cord, tassels, and the shadows they cast on the velvet)
+    hole = np.zeros((H, W), np.uint8)
+    for k, (x0, y0, x1, y1) in ROPE_BOX.items():
+        hole[TIE_BAND[0]:TIE_BAND[1], x0:x1] = 1
+    hole = hole & cbody
+    # fallback fill: blur strongly along y so the folds run through the hole
     f = img.astype(np.float32)
     known = ((1 - hole) * cbody).astype(np.float32)
     out = f.copy()
@@ -134,8 +138,49 @@ def main():
         take = (done < 0.5) & (den > 0.12)
         out[take] = est[take]
         done[take] = 1
+    # ...then real velvet on top of that: every hole column is filled with the curtain's own
+    # pixels mirrored from just above and just below the tie (the folds run vertically, so the
+    # mirror continues them), cross-faded down the hole.  The blur above is only a fallback.
     hb = hole.astype(bool)
-    out[hb] += grain_like(img, hole)[hb] * 0.5
+    good = (cbody > 0) & ~hb
+    for x in range(W):
+        col = hb[:, x]
+        if not col.any():
+            continue
+        ys = np.where(col)[0]
+        # one span per column (cord, gaps and tassels together), so the copy above is all velvet
+        runs = [np.array([ys[0], ys[-1]])]
+        hb[ys[0]:ys[-1] + 1, x] = True
+        for run in runs:
+            a, b = int(run[0]), int(run[-1]) + 1
+            n = b - a
+            for y in range(a, b):
+                t = (y - a + .5) / n
+                # mostly the velvet above the tie (below it lie the tassels' shadows); the copy
+                # from below only joins over the last quarter so the bottom edge stays seamless
+                u = min(1.0, max(0.0, (t - .8) / .2))
+                wb = u * u * (3 - 2 * u)
+                acc, wsum = np.zeros(3, np.float32), 0.0
+                # just under the top edge: a mirror (seamless join); further down: a straight copy
+                # of the velvet above (no mirrored chevrons); at the bottom: a mirror from below
+                v = min(1.0, (y - a) / 26.0)
+                m = 1 - v * v * (3 - 2 * v)
+                for src, w in ((a - 1 - (y - a), (1 - wb) * m), (y - n, (1 - wb) * (1 - m)), (b + (b - 1 - y), wb)):
+                    if w <= 0 or src < 0 or src >= H:
+                        continue
+                    # keep the source inside the velvet at that row (the curtain narrows at the tie)
+                    # keep the source inside the velvet at that row (the curtain is wider above the tie)
+                    if x < W // 2:
+                        xs = int(min(x, el[src] - 3))
+                    else:
+                        xs = int(max(x, er[src] + 3))
+                    if xs < 0 or xs >= W or not good[src, xs]:
+                        continue
+                    acc += f[src, xs] * w
+                    wsum += w
+                if wsum > 0.2:
+                    out[y, x] = acc / wsum
+    hole = (hb & (cbody > 0)).astype(np.uint8)
     soft = cv2.GaussianBlur(hole.astype(np.float32), (0, 0), 1.5)[..., None]
     cimg = np.clip(f * (1 - soft) + out * soft, 0, 255).astype(np.uint8)
 

@@ -749,7 +749,7 @@
     root.classList.remove('locked');
     request();
     setTimeout(function () { revealScene(first); showSound(); }, REDUCED ? 500 : 1500);
-    setTimeout(gateDone, REDUCED ? 950 : 4800);
+    setTimeout(gateDone, REDUCED ? 950 : 5600);
   }
   btn.addEventListener('click', openGate);
 

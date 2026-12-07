@@ -162,14 +162,18 @@ button { font: inherit; }
 .g-wall, .g-ink, .g-curt, .g-tied, .g-rope { background-size: 100% 100%; background-repeat: no-repeat; }
 .g-wall { transition: opacity 2.4s ease .3s; }
 .g-face { inset: 0; transition: opacity 1.2s ease .2s, transform 1.8s ease; }
-.g-half { inset: 0; transition: transform 3.8s cubic-bezier(.45, .05, .3, 1) .9s; will-change: transform; }
+.g-half { inset: 0; will-change: transform;
+  /* a long, soft glide (slow start, slow finish) that also fades out as it leaves the screen */
+  transition: translate 5s cubic-bezier(.45, 0, .3, 1) .5s, opacity 1.3s ease 4.1s; }
+.g-half.l { transform-origin: 0 0; }
+.g-half.r { transform-origin: 100% 0; }
 /* curtains breathe from the rod, opposite phase */
 .g-curt { animation: gSway 4.5s ease-in-out infinite alternate; }
 .g-half.l .g-curt { transform-origin: 0 0; }
 .g-half.r .g-curt { transform-origin: 100% 0; animation-delay: -2.2s; }
 @keyframes gSway { 0% { transform: skewX(.7deg) scaleX(1); } 100% { transform: skewX(-.7deg) scaleX(1.012); } }
 /* the untouched tie sits on top at rest; the cut-out tie stays hidden until it unties */
-.g-tied { z-index: 1; transition: opacity .3s ease .05s; }
+.g-tied { z-index: 1; transition: opacity .45s ease .1s; }
 .g-rope { z-index: 2; opacity: 0; }
 .gate.open .g-tied { opacity: 0; }
 /* hidden until every layer is decoded (the loader covers it meanwhile) */
@@ -197,10 +201,20 @@ button { font: inherit; }
 .gate.open .gate-tap { opacity: 0; transition: opacity .4s; animation: none; }
 .gate.open .g-face { opacity: 0; transform: scale(1.04); }
 .gate.open .g-wall { opacity: 0; }
-.gate.open .g-half.l { transform: translateX(-62%); }
-.gate.open .g-half.r { transform: translateX(62%); }
-.gate.open .g-half.l .g-rope { animation: gUntieL 1.8s cubic-bezier(.5, 0, .9, .6) forwards; }
-.gate.open .g-half.r .g-rope { animation: gUntieR 1.8s cubic-bezier(.5, 0, .9, .6) forwards; }
+.gate.open .g-half { opacity: 0; }
+.gate.open .g-half.l { translate: -52% 0; animation: gTrailL 5s ease-in-out .5s both; }
+.gate.open .g-half.r { translate: 52% 0; animation: gTrailR 5s ease-in-out .5s both; }
+/* the hems trail a little behind the rod as the fabric is drawn, then settle */
+@keyframes gTrailL { 0%, 100% { transform: none; } 45% { transform: skewX(2.2deg); } }
+@keyframes gTrailR { 0%, 100% { transform: none; } 45% { transform: skewX(-2.2deg); } }
+@supports not (translate: 0) {
+  .g-half { transition: transform 5s cubic-bezier(.45, 0, .3, 1) .5s, opacity 1.3s ease 4.1s; }
+  .gate.open .g-half { animation: none; }
+  .gate.open .g-half.l { transform: translateX(-52%); }
+  .gate.open .g-half.r { transform: translateX(52%); }
+}
+.gate.open .g-half.l .g-rope { animation: gUntieL 1.35s cubic-bezier(.5, 0, .9, .6) forwards; }
+.gate.open .g-half.r .g-rope { animation: gUntieR 1.35s cubic-bezier(.5, 0, .9, .6) forwards; }
 @keyframes gUntieL {
   0% { transform: none; opacity: 1; }
   22% { transform: translate(-2%, -3%) rotate(-6deg) scale(1.04, .96); }
