@@ -1,0 +1,7 @@
+# source audio (the site uses assets/music.mp3 / music.m4a)
+assets/Allah_humma_audio.mpeg.mpeg
+__pycache__/
+*.pyc
+.vercel
+.DS_Store
+Thumbs.db
