@@ -18,7 +18,10 @@ window.INVITE = {
   },
   // page joins: each scene slides up under the previous one by `overlap` source px and
   // dissolves in over it (eased mask), so the whole invitation reads as one continuous scroll.
-  overlap: { '2': 180, '3': 140, '4': 200, '5': 180, 'dua': 160, 'closing': 110 },
+  overlap: { '2': 180, '3': 140, '4': 250, '5': 180, 'dua': 160, 'closing': 110 },
+  // joins between very different pages pass through a colour instead of a double exposure:
+  // page 3's cream floor dims into the Nikah wall's deep green, then the Nikah page glows in.
+  through: { '4': '#20260f' },
   scenes: [
     /* ------------------------------------------------------------------ 1 · curtains */
     {
@@ -134,7 +137,7 @@ window.INVITE = {
       glows: [],
       fountain: 'f3',
       particles: { petals: 10, column: [170, 780], pool: { cx: 190, cy: 1500, rx: 200, ry: 30 } },
-      monogram: { x: 530, y: 1446, w: 0.22 }
+      monogram: { x: 530, y: 1398, w: 0.22 }
     },
 
     /* ------------------------------------------------------------------ 4 · nikah */
