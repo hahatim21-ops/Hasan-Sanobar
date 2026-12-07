@@ -34,7 +34,8 @@ window.Fountain = (function () {
     this.acc = cfg.emit.map(function () { return 0; });
     this.ready = false; this.t = 0;
     var self = this, base = 'assets/derived/water-' + cfg.scene + '-';
-    Promise.all([loadImg(base + 'zone.png'), loadImg(base + 'strands.png'), loadImg(base + 'pool.png')]).then(function (m) {
+    var v = window.INVITE && window.INVITE.version ? '?v=' + window.INVITE.version : '';
+    Promise.all([loadImg(base + 'zone.png' + v), loadImg(base + 'strands.png' + v), loadImg(base + 'pool.png' + v)]).then(function (m) {
       self.mZone = m[0]; self.mStrands = m[1]; self.mPool = m[2];
       self.ready = !!(m[0] && m[1]);
       self.resize();

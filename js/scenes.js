@@ -18,6 +18,8 @@ window.INVITE = {
   },
   // page joins: each scene slides up under the previous one by `overlap` source px and
   // dissolves in over it (eased mask), so the whole invitation reads as one continuous scroll.
+  // asset version: bump whenever an image in assets/ changes, so browsers fetch the new file
+  version: '20261207b',
   overlap: { '2': 180, '3': 140, '4': 130, '5': 180, 'dua': 160, 'closing': 110 },
   // joins between very different pages pass through a colour instead of a double exposure:
   // page 3's cream floor dims into the Nikah wall's deep green; the Nikah page starts below it.

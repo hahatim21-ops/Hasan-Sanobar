@@ -20,7 +20,8 @@
 
   /* ------------------------------------------------------------------ helpers */
   function el(tag, cls, parent) { var e = doc.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
-  function absUrl(u) { return new URL(u, doc.baseURI).href; }
+  var AV = CFG.version ? 'v=' + CFG.version : '';
+  function absUrl(u) { if (AV && /^assets\//.test(u)) u += (u.indexOf('?') < 0 ? '?' : '&') + AV; return new URL(u, doc.baseURI).href; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
