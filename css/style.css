@@ -159,7 +159,7 @@ button { font: inherit; }
   width: max(100%, calc(100vh * 941 / 1672)); width: max(100%, calc(100dvh * 941 / 1672));
   transform: translate(-50%, -50%); }
 .gate-art > div, .g-face > div, .g-half > div, .g-curt > div { position: absolute; }
-.g-wall, .g-ink, .g-curt, .g-rope { background-size: 100% 100%; background-repeat: no-repeat; }
+.g-wall, .g-ink, .g-curt, .g-tied, .g-rope { background-size: 100% 100%; background-repeat: no-repeat; }
 .g-wall { transition: opacity 2.4s ease .3s; }
 .g-face { inset: 0; transition: opacity 1.2s ease .2s, transform 1.8s ease; }
 .g-half { inset: 0; transition: transform 3.8s cubic-bezier(.45, .05, .3, 1) .9s; will-change: transform; }
@@ -168,9 +168,10 @@ button { font: inherit; }
 .g-half.l .g-curt { transform-origin: 0 0; }
 .g-half.r .g-curt { transform-origin: 100% 0; animation-delay: -2.2s; }
 @keyframes gSway { 0% { transform: skewX(.7deg) scaleX(1); } 100% { transform: skewX(-.7deg) scaleX(1.012); } }
-.g-rope { animation: gTassel 3.6s ease-in-out infinite alternate; }
-.g-half.r .g-rope { animation-delay: -1.7s; }
-@keyframes gTassel { 0% { transform: rotate(-1.2deg); } 100% { transform: rotate(1.2deg); } }
+/* the untouched tie sits on top at rest; the cut-out tie stays hidden until it unties */
+.g-tied { z-index: 1; transition: opacity .3s ease .05s; }
+.g-rope { z-index: 2; opacity: 0; }
+.gate.open .g-tied { opacity: 0; }
 /* hidden until every layer is decoded (the loader covers it meanwhile) */
 .gate:not(.ready) .gate-art { visibility: hidden; }
 
@@ -181,13 +182,15 @@ button { font: inherit; }
 }
 .gate-hit:focus-visible { outline: none; }
 .gate-tap {
-  position: absolute; left: 0; right: 0; bottom: calc(36px + env(safe-area-inset-bottom, 0px));
-  padding-left: .42em; text-align: center; white-space: nowrap;
-  font-family: var(--serif); font-size: 13px; font-weight: 600; letter-spacing: .42em; text-transform: uppercase; line-height: 1;
-  color: #4e4a2c; text-shadow: 0 0 10px rgba(255, 249, 236, .95), 0 0 22px rgba(255, 246, 228, .8);
+  position: absolute; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  padding: 14px 30px 14px calc(30px + .42em); white-space: nowrap;
+  font-family: var(--serif); font-size: 14px; font-weight: 600; letter-spacing: .42em; text-transform: uppercase; line-height: 1;
+  color: #fff; text-shadow: 0 1px 3px rgba(30, 36, 18, .55);
+  /* a soft sage glow (no hard edge) so the white caps read on the cream wall, like the reference's sage scrim */
+  background: radial-gradient(closest-side, rgba(92, 100, 66, .82), rgba(92, 100, 66, .62) 55%, rgba(92, 100, 66, 0) 100%);
   animation: gBreathe 2.4s ease-in-out infinite;
 }
-@keyframes gBreathe { 50% { opacity: .45; } }
+@keyframes gBreathe { 50% { opacity: .72; } }
 .gate-hit:focus-visible .gate-tap { outline: 1px solid rgba(78,74,44,.6); outline-offset: 8px; }
 
 /* opening: ropes untie and drop, wording + wall fade, curtains glide off both sides */

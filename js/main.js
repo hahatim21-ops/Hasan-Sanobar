@@ -700,11 +700,13 @@
     var cb = GB['curt' + k], rb = GB['rope' + k];
     if (!cb) return;
     var curt = gLayer('g-curt', half, cb, null, gsrc('gate-curt' + k));
+    // at rest the curtain shows image 1's own pixels with its tie; the cut-out tie takes over on tap
+    var tied = GB['tied' + k] ? gLayer('g-tied', curt, GB['tied' + k], cb, gsrc('gate-tied' + k)) : null;
     var rope = gLayer('g-rope', curt, rb, cb, gsrc('gate-rope' + k));
     // the rope swings / unties about its knot
     var knot = k === 'L' ? [92, 866] : [848, 866];
     rope.style.transformOrigin = ((knot[0] - rb[0]) / (rb[2] - rb[0]) * 100) + '% ' + ((knot[1] - rb[1]) / (rb[3] - rb[1]) * 100) + '%';
-    gLayers.push(curt, rope);
+    gLayers.push(curt, rope); if (tied) gLayers.push(tied);
   });
   function gLoad(e) {
     return new Promise(function (res) {

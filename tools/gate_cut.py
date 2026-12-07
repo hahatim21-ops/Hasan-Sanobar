@@ -5,6 +5,7 @@ Everything is cut from image 1 itself, so at rest the gate is image 1 pixel for 
 
   assets/derived/gate-wall.webp     image 1 with the curtains, ropes and wording removed
                                      (the wording comes back from s1-ink.webp on top)
+  assets/derived/gate-tiedL/R.webp  each curtain with its tie exactly as in image 1 (shown at rest)
   assets/derived/gate-curtL/R.webp  each curtain on transparent, the rope + tassels painted out
   assets/derived/gate-ropeL/R.webp  each rope bow + tassels on transparent
   js/gate.js                        window.INVITE_GATE = crop boxes (image-1 px)
@@ -162,12 +163,26 @@ def main():
         save_rgba("gate-curt" + k, cimg, a8, b)
         boxes["curt" + k] = b
         x0, y0, x1, y1 = ROPE_BOX[k]
-        r = np.zeros((H, W), np.float32)
-        r[y0:y1, x0:x1] = rope[y0:y1, x0:x1]
-        r = cv2.GaussianBlur(r, (0, 0), 0.8)
+        rk = np.zeros((H, W), np.uint8)
+        rk[y0:y1, x0:x1] = rope[y0:y1, x0:x1]
+        # at rest: image 1's own pixels (curtain + its tie, untouched), feathered out onto the wall
+        tied = cv2.dilate(curt[k] | rk, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19)))
+        ta = cv2.GaussianBlur(tied.astype(np.float32), (0, 0), 4)
+        ta = np.clip((ta - 0.15) / 0.7, 0, 1)
+        t8 = np.clip(ta * 255 + .5, 0, 255).astype(np.uint8)
+        b = bbox(t8, 1, W, H)
+        save_rgba("gate-tied" + k, img, t8, b)
+        boxes["tied" + k] = b
+        # the falling tie: drawn 1px inside its outline, edge colours taken from the cord itself
+        core = cv2.erode(rk, np.ones((3, 3), np.uint8))
+        r = cv2.GaussianBlur(cv2.erode(rk, np.ones((2, 2), np.uint8)).astype(np.float32), (0, 0), 0.9)
         r8 = np.clip(r * 255 + .5, 0, 255).astype(np.uint8)
+        cf = core.astype(np.float32)
+        num = cv2.GaussianBlur(img.astype(np.float32) * cf[..., None], (0, 0), 2)
+        den = cv2.GaussianBlur(cf, (0, 0), 2)[..., None]
+        rc = np.where(cf[..., None] > 0, img, np.clip(num / np.maximum(den, 1e-4), 0, 255)).astype(np.uint8)
         b = bbox(r8, 2, W, H)
-        save_rgba("gate-rope" + k, img, r8, b)
+        save_rgba("gate-rope" + k, rc, r8, b)
         boxes["rope" + k] = b
 
     with open(os.path.join(ROOT, "js", "gate.js"), "w", encoding="utf-8") as fh:
